@@ -1,0 +1,6 @@
+{
+  "name": "StudyTracker",
+  "description": "Daily study tracker with interactive subject timers, task manager, history calendar, analytics, badge & streak rewards system, and theme studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

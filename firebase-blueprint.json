@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "UserProfile": {
+      "collection": "users",
+      "fields": {
+        "id": { "type": "string", "description": "User UID" },
+        "name": { "type": "string", "description": "Display name" },
+        "email": { "type": "string", "description": "User email address" },
+        "role": { "type": "string", "description": "User role: student or admin" },
+        "avatarUrl": { "type": "string", "description": "Avatar image URL" },
+        "bio": { "type": "string", "description": "Short bio or goal" },
+        "targetDailyHours": { "type": "number", "description": "Daily study target in hours" },
+        "favoriteSubject": { "type": "string", "description": "Favorite study subject" },
+        "targetExams": { "type": "string", "description": "Target exams or goals" },
+        "createdAt": { "type": "string", "description": "Creation timestamp" }
+      }
+    },
+    "StudySession": {
+      "collection": "users/{userId}/sessions",
+      "fields": {
+        "id": { "type": "string", "description": "Session ID" },
+        "userId": { "type": "string", "description": "Owner UID" },
+        "subject": { "type": "string", "description": "Physics | Chemistry | Biology | Mathematics" },
+        "durationSeconds": { "type": "number", "description": "Duration of study session in seconds" },
+        "date": { "type": "string", "description": "Date formatted YYYY-MM-DD" },
+        "timestamp": { "type": "string", "description": "ISO timestamp" },
+        "notes": { "type": "string", "description": "Session notes" },
+        "mode": { "type": "string", "description": "timer or stopwatch" }
+      }
+    },
+    "TaskItem": {
+      "collection": "users/{userId}/tasks",
+      "fields": {
+        "id": { "type": "string", "description": "Task ID" },
+        "userId": { "type": "string", "description": "Owner UID" },
+        "title": { "type": "string", "description": "Task description" },
+        "subject": { "type": "string", "description": "Physics | Chemistry | Biology | Mathematics" },
+        "completed": { "type": "boolean", "description": "Completion state" },
+        "dueDate": { "type": "string", "description": "Due date formatted YYYY-MM-DD" },
+        "priority": { "type": "string", "description": "low | medium | high" },
+        "estimatedMinutes": { "type": "number", "description": "Estimated minutes" }
+      }
+    },
+    "JeePyq": {
+      "collection": "jee_pyqs",
+      "fields": {
+        "id": { "type": "string", "description": "Unique PYQ ID e.g. JEE-PHY-KIN-01" },
+        "subject": { "type": "string", "description": "Physics | Chemistry | Mathematics" },
+        "chapter": { "type": "string", "description": "Chapter name" },
+        "subtopic": { "type": "string", "description": "Specific concept or subtopic" },
+        "year": { "type": "number", "description": "Exam year (2024, 2023, 2022, etc.)" },
+        "shift": { "type": "string", "description": "Exam shift string e.g. Jan 27 Shift 1" },
+        "difficulty": { "type": "string", "description": "Easy | Medium | Hard" },
+        "marks": { "type": "number", "description": "Positive marks (+4)" },
+        "negativeMarks": { "type": "number", "description": "Negative marks (1)" },
+        "prompt": { "type": "string", "description": "Question statement" },
+        "diagramType": { "type": "string", "description": "Vector schematic diagram key" },
+        "options": { "type": "array", "description": "List of options A, B, C, D" },
+        "correctOptionId": { "type": "string", "description": "Correct choice ID" },
+        "explanation": { "type": "object", "description": "Step by step solution" }
+      }
+    },
+    "PyqAttempt": {
+      "collection": "users/{userId}/pyq_attempts",
+      "fields": {
+        "id": { "type": "string", "description": "Attempt ID or questionId" },
+        "questionId": { "type": "string", "description": "Referenced question ID" },
+        "selectedOptionId": { "type": "string", "description": "Selected option" },
+        "isCorrect": { "type": "boolean", "description": "Whether correct" },
+        "timeSpentSeconds": { "type": "number", "description": "Time spent in seconds" },
+        "attemptedAt": { "type": "string", "description": "Timestamp" }
+      }
+    }
+  }
+}

@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-family-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Light Mode Palette Base */
+  html.light {
+    background-color: #f8fafc;
+    color: #0f172a;
+    color-scheme: light;
+  }
+
+  html.light.theme-matrix {
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  html.light.theme-midnight {
+    background-color: #f1f5f9;
+    color: #091e42;
+  }
+
+  html.light.theme-sunset {
+    background-color: #fffaf5;
+    color: #2a1205;
+  }
+
+  html.light.theme-forest {
+    background-color: #f3faf5;
+    color: #052914;
+  }
+
+  html.light.theme-avengers {
+    background-color: #faf5f5;
+    color: #1a0808;
+  }
+
+  /* Dark Mode Palettes */
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html.dark.theme-matrix,
+  html:not(.light).theme-matrix {
+    background-color: #040d12;
+    color: #f3f4f6;
+  }
+
+  html.dark.theme-midnight,
+  html:not(.light).theme-midnight {
+    background-color: #090d21;
+    color: #f8fafc;
+  }
+
+  html.dark.theme-sunset,
+  html:not(.light).theme-sunset {
+    background-color: #14080d;
+    color: #fff1f2;
+  }
+
+  html.dark.theme-forest,
+  html:not(.light).theme-forest {
+    background-color: #041309;
+    color: #f0fdf4;
+  }
+
+  html.dark.theme-avengers,
+  html:not(.light).theme-avengers {
+    background-color: #0d060c;
+    color: #fefce8;
+  }
+
+  /* Font Families */
+  html.font-sans {
+    font-family: 'Plus Jakarta Sans', var(--font-family-sans);
+  }
+
+  html.font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  html.font-serif {
+    font-family: 'Bodoni Moda', 'Playfair Display', 'Cormorant Garamond', Georgia, Cambria, serif;
+  }
+
+  html.font-dyslexic {
+    font-family: "Comic Sans MS", "Comic Sans", cursive, sans-serif;
+    letter-spacing: 0.05em;
+    line-height: 1.7;
+  }
+
+  /* High-Contrast Modern Display Serif Typeface with sharp triangular serifs & strong thick-to-thin transitions */
+  .font-quote-display {
+    font-family: 'Bodoni Moda', 'Playfair Display', 'Cormorant Garamond', Didot, 'Bodoni MT', serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-feature-settings: "dlig" 1, "liga" 1, "calt" 1;
+  }
+
+  /* High-Contrast Modern Serif Italic with flowing calligraphic swoops */
+  .font-quote-italic {
+    font-family: 'Bodoni Moda', 'Playfair Display', 'Cormorant Garamond', Didot, 'Bodoni MT', serif;
+    font-style: italic;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    font-feature-settings: "swsh" 1, "dlig" 1, "liga" 1, "calt" 1;
+  }
+
+  /* Typography Scales */
+  html.text-scale-compact {
+    font-size: 14px;
+  }
+
+  html.text-scale-normal {
+    font-size: 16px;
+  }
+
+  html.text-scale-large {
+    font-size: 17.5px;
+  }
+}
+
+/* Floating Bento Card & Widget Glow & Grid Effects */
+.bento-card, .floating-widget {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, background-color 0.3s ease;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.08), 0 4px 14px -2px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+html:not(.light) .bento-card,
+.dark .bento-card,
+html:not(.light) .floating-widget,
+.dark .floating-widget {
+  box-shadow: 0 20px 42px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 1px 0 rgba(255, 255, 255, 0.12) inset;
+}
+
+.bento-card:hover, .floating-widget:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 26px 54px -12px rgba(0, 0, 0, 0.14), 0 10px 24px -4px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+html:not(.light) .bento-card:hover,
+.dark .bento-card:hover,
+html:not(.light) .floating-widget:hover,
+.dark .floating-widget:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.16), 0 1px 2px 0 rgba(255, 255, 255, 0.18) inset;
+}
+
+@keyframes float-gentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-float-gentle {
+  animation: float-gentle 6s ease-in-out infinite;
+}
+
+@keyframes pulse-slow {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.05); }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 4s ease-in-out infinite;
+}
+
+@keyframes breathe-ring {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 15px currentColor); }
+  50% { transform: scale(1.03); filter: drop-shadow(0 0 35px currentColor); }
+}
+
+.animate-breathe-ring {
+  animation: breathe-ring 5s ease-in-out infinite;
+}
+
+@keyframes gradient-x {
+  0%, 100% {
+    background-size: 200% 200%;
+    background-position: left center;
+  }
+  50% {
+    background-size: 200% 200%;
+    background-position: right center;
+  }
+}
+
+.animate-gradient-x {
+  animation: gradient-x 3s ease infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
