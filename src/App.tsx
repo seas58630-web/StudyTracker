@@ -12,6 +12,7 @@ import { HistoryCalendarPage } from './pages/HistoryCalendarPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 function AppContent() {
   const { activeTab, settings } = useApp();
@@ -80,11 +81,13 @@ function AppContent() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <TimerProvider>
-        <AppContent />
-      </TimerProvider>
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <TimerProvider>
+          <AppContent />
+        </TimerProvider>
+      </AppProvider>
+    </ErrorBoundary>
   );
 }
 

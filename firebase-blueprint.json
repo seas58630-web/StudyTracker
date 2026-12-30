@@ -1,75 +1,131 @@
 {
   "entities": {
     "UserProfile": {
-      "collection": "users",
-      "fields": {
-        "id": { "type": "string", "description": "User UID" },
-        "name": { "type": "string", "description": "Display name" },
-        "email": { "type": "string", "description": "User email address" },
-        "role": { "type": "string", "description": "User role: student or admin" },
-        "avatarUrl": { "type": "string", "description": "Avatar image URL" },
-        "bio": { "type": "string", "description": "Short bio or goal" },
-        "targetDailyHours": { "type": "number", "description": "Daily study target in hours" },
-        "favoriteSubject": { "type": "string", "description": "Favorite study subject" },
-        "targetExams": { "type": "string", "description": "Target exams or goals" },
-        "createdAt": { "type": "string", "description": "Creation timestamp" }
-      }
+      "title": "UserProfile",
+      "description": "Private academic profile belonging to a single authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Firebase Auth UID" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Display name" },
+        "email": { "type": "string", "maxLength": 200, "description": "User email address from Firebase Auth" },
+        "role": { "type": "string", "enum": ["student", "admin"], "description": "User role (clients may only create student)" },
+        "avatarUrl": { "type": "string", "maxLength": 250000, "description": "Avatar URL or compact resized data URL" },
+        "bio": { "type": "string", "maxLength": 500, "description": "Short bio or academic motto" },
+        "targetDailyHours": { "type": "number", "description": "Daily study target in hours (0.5 to 16)" },
+        "favoriteSubject": { "type": "string", "enum": ["Physics", "Chemistry", "Biology", "Mathematics"], "description": "Primary study subject" },
+        "targetExams": { "type": "string", "maxLength": 200, "description": "Target exams or goals" },
+        "joinDate": { "type": "string", "maxLength": 50, "description": "Human-readable join month/year" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server last-updated timestamp" }
+      },
+      "required": ["id", "name", "email", "role", "avatarUrl", "bio", "targetDailyHours", "favoriteSubject", "targetExams", "joinDate", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user visual, audio, and reminder preferences.",
+      "type": "object",
+      "properties": {
+        "theme": { "type": "string", "maxLength": 32 },
+        "colorMode": { "type": "string", "enum": ["light", "dark", "system"] },
+        "fontFamily": { "type": "string", "enum": ["sans", "mono", "serif", "dyslexic"] },
+        "fontSize": { "type": "string", "enum": ["compact", "normal", "large"] },
+        "soundEnabled": { "type": "boolean" },
+        "timerChime": { "type": "boolean" },
+        "studyBreakReminders": { "type": "boolean" },
+        "streakReminders": { "type": "boolean" },
+        "autoSaveCloud": { "type": "boolean" },
+        "targetWeeklyHours": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["theme", "colorMode", "fontFamily", "fontSize", "soundEnabled", "timerChime", "studyBreakReminders", "streakReminders", "autoSaveCloud", "targetWeeklyHours", "updatedAt"]
+    },
+    "StreakData": {
+      "title": "StreakData",
+      "description": "Per-user daily study streak state.",
+      "type": "object",
+      "properties": {
+        "currentStreak": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "lastStudiedDate": { "type": "string", "maxLength": 20 },
+        "freezeDaysLeft": { "type": "number" },
+        "activeDates": { "type": "array", "description": "Bounded list of active IST YYYY-MM-DD strings (max 1000)" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["currentStreak", "bestStreak", "lastStudiedDate", "freezeDaysLeft", "activeDates", "updatedAt"]
     },
     "StudySession": {
-      "collection": "users/{userId}/sessions",
-      "fields": {
-        "id": { "type": "string", "description": "Session ID" },
-        "userId": { "type": "string", "description": "Owner UID" },
-        "subject": { "type": "string", "description": "Physics | Chemistry | Biology | Mathematics" },
-        "durationSeconds": { "type": "number", "description": "Duration of study session in seconds" },
-        "date": { "type": "string", "description": "Date formatted YYYY-MM-DD" },
-        "timestamp": { "type": "string", "description": "ISO timestamp" },
-        "notes": { "type": "string", "description": "Session notes" },
-        "mode": { "type": "string", "description": "timer or stopwatch" }
-      }
+      "title": "StudySession",
+      "description": "Single completed focus session belonging to a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "enum": ["Physics", "Chemistry", "Biology", "Mathematics"] },
+        "durationSeconds": { "type": "number" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "taskId": { "type": "string", "maxLength": 128 },
+        "mode": { "type": "string", "enum": ["timer", "stopwatch"] }
+      },
+      "required": ["id", "userId", "subject", "durationSeconds", "date", "timestamp", "mode"]
     },
     "TaskItem": {
-      "collection": "users/{userId}/tasks",
-      "fields": {
-        "id": { "type": "string", "description": "Task ID" },
-        "userId": { "type": "string", "description": "Owner UID" },
-        "title": { "type": "string", "description": "Task description" },
-        "subject": { "type": "string", "description": "Physics | Chemistry | Biology | Mathematics" },
-        "completed": { "type": "boolean", "description": "Completion state" },
-        "dueDate": { "type": "string", "description": "Due date formatted YYYY-MM-DD" },
-        "priority": { "type": "string", "description": "low | medium | high" },
-        "estimatedMinutes": { "type": "number", "description": "Estimated minutes" }
-      }
+      "title": "TaskItem",
+      "description": "Action roadmap task item belonging to a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "subject": { "type": "string", "enum": ["Physics", "Chemistry", "Biology", "Mathematics"] },
+        "completed": { "type": "boolean" },
+        "dueDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "dueTime": { "type": "string", "maxLength": 10 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "estimatedMinutes": { "type": "number" },
+        "completedAt": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["id", "userId", "title", "subject", "completed", "dueDate", "priority", "estimatedMinutes"]
     },
-    "JeePyq": {
-      "collection": "jee_pyqs",
-      "fields": {
-        "id": { "type": "string", "description": "Unique PYQ ID e.g. JEE-PHY-KIN-01" },
-        "subject": { "type": "string", "description": "Physics | Chemistry | Mathematics" },
-        "chapter": { "type": "string", "description": "Chapter name" },
-        "subtopic": { "type": "string", "description": "Specific concept or subtopic" },
-        "year": { "type": "number", "description": "Exam year (2024, 2023, 2022, etc.)" },
-        "shift": { "type": "string", "description": "Exam shift string e.g. Jan 27 Shift 1" },
-        "difficulty": { "type": "string", "description": "Easy | Medium | Hard" },
-        "marks": { "type": "number", "description": "Positive marks (+4)" },
-        "negativeMarks": { "type": "number", "description": "Negative marks (1)" },
-        "prompt": { "type": "string", "description": "Question statement" },
-        "diagramType": { "type": "string", "description": "Vector schematic diagram key" },
-        "options": { "type": "array", "description": "List of options A, B, C, D" },
-        "correctOptionId": { "type": "string", "description": "Correct choice ID" },
-        "explanation": { "type": "object", "description": "Step by step solution" }
-      }
+    "DailyJournalDay": {
+      "title": "DailyJournalDay",
+      "description": "Daily thoughts and quick actions document keyed by IST YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "mood": { "type": "string", "enum": ["focused", "curious", "breakthrough", "steady", "tired"] },
+        "entries": { "type": "array", "description": "Bounded list of thoughts/actions entries (max 200)" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "entries", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document keyed by Firebase Auth UID."
     },
-    "PyqAttempt": {
-      "collection": "users/{userId}/pyq_attempts",
-      "fields": {
-        "id": { "type": "string", "description": "Attempt ID or questionId" },
-        "questionId": { "type": "string", "description": "Referenced question ID" },
-        "selectedOptionId": { "type": "string", "description": "Selected option" },
-        "isCorrect": { "type": "boolean", "description": "Whether correct" },
-        "timeSpentSeconds": { "type": "number", "description": "Time spent in seconds" },
-        "attemptedAt": { "type": "string", "description": "Timestamp" }
-      }
+    "/users/{userId}/meta/settings": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user visual, audio, and study reminder settings."
+    },
+    "/users/{userId}/meta/streak": {
+      "schema": { "$ref": "#/entities/StreakData" },
+      "description": "Per-user study streak state and active IST dates."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Individual focus study sessions owned by the user."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "Daily action roadmap tasks owned by the user."
+    },
+    "/users/{userId}/daily_logs/{dateStr}": {
+      "schema": { "$ref": "#/entities/DailyJournalDay" },
+      "description": "Daily thoughts and actions journal keyed by IST YYYY-MM-DD."
     }
   }
 }

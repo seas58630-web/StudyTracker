@@ -1,61 +1,261 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    function isAuthenticated() {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
       return request.auth != null;
     }
-    
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidSubject(s) {
+      return s in ['Physics', 'Chemistry', 'Biology', 'Mathematics'];
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
     function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.token.email == 'seas58630@gmail.com' ||
-        request.auth.token.email == 'admin@studytracker.io' ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && (
+          request.auth.token.email == 'seas58630@gmail.com' ||
+          request.auth.token.email == 'admin@studytracker.io'
+        )) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
-    
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['id', 'name', 'email', 'role', 'avatarUrl', 'bio', 'targetDailyHours', 'favoriteSubject', 'targetExams', 'joinDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'email', 'role', 'avatarUrl', 'bio', 'targetDailyHours', 'favoriteSubject', 'targetExams', 'joinDate', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == userId && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.email is string && data.email.size() <= 200
+        && data.role in ['student', 'admin']
+        && data.avatarUrl is string && data.avatarUrl.size() <= 250000
+        && data.bio is string && data.bio.size() <= 500
+        && data.targetDailyHours is number && data.targetDailyHours >= 0.5 && data.targetDailyHours <= 16
+        && isValidSubject(data.favoriteSubject)
+        && data.targetExams is string && data.targetExams.size() <= 200
+        && data.joinDate is string && data.joinDate.size() <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
-    // User profiles
+    function isValidUserSettings(data) {
+      return data.keys().hasAll(['theme', 'colorMode', 'fontFamily', 'fontSize', 'soundEnabled', 'timerChime', 'studyBreakReminders', 'streakReminders', 'autoSaveCloud', 'targetWeeklyHours', 'updatedAt'])
+        && data.keys().hasOnly(['theme', 'colorMode', 'fontFamily', 'fontSize', 'soundEnabled', 'timerChime', 'studyBreakReminders', 'streakReminders', 'autoSaveCloud', 'targetWeeklyHours', 'updatedAt'])
+        && data.theme is string && data.theme.size() >= 1 && data.theme.size() <= 32
+        && data.colorMode in ['light', 'dark', 'system']
+        && data.fontFamily in ['sans', 'mono', 'serif', 'dyslexic']
+        && data.fontSize in ['compact', 'normal', 'large']
+        && data.soundEnabled is bool
+        && data.timerChime is bool
+        && data.studyBreakReminders is bool
+        && data.streakReminders is bool
+        && data.autoSaveCloud is bool
+        && data.targetWeeklyHours is number && data.targetWeeklyHours >= 1 && data.targetWeeklyHours <= 112
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStreakData(data) {
+      return data.keys().hasAll(['currentStreak', 'bestStreak', 'lastStudiedDate', 'freezeDaysLeft', 'activeDates', 'updatedAt'])
+        && data.keys().hasOnly(['currentStreak', 'bestStreak', 'lastStudiedDate', 'freezeDaysLeft', 'activeDates', 'updatedAt'])
+        && data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 10000
+        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 10000
+        && data.lastStudiedDate is string && data.lastStudiedDate.size() <= 20
+        && data.freezeDaysLeft is number && data.freezeDaysLeft >= 0 && data.freezeDaysLeft <= 365
+        && data.activeDates is list && data.activeDates.size() <= 1000
+        && (data.activeDates.size() == 0 || data.activeDates[0] is string)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudySession(data, userId, sessionId) {
+      return data.keys().hasAll(['id', 'userId', 'subject', 'durationSeconds', 'date', 'timestamp', 'mode'])
+        && data.keys().hasOnly(['id', 'userId', 'subject', 'durationSeconds', 'date', 'timestamp', 'notes', 'taskId', 'mode'])
+        && data.id is string && data.id == sessionId && isValidId(data.id)
+        && data.userId is string && data.userId == userId
+        && isValidSubject(data.subject)
+        && data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && isValidDateStr(data.date)
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 64
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && (!('taskId' in data) || (data.taskId is string && data.taskId.size() <= 128))
+        && data.mode in ['timer', 'stopwatch'];
+    }
+
+    function isValidTaskItem(data, userId, taskId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'subject', 'completed', 'dueDate', 'priority', 'estimatedMinutes'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'subject', 'completed', 'dueDate', 'dueTime', 'priority', 'estimatedMinutes', 'completedAt', 'notes'])
+        && data.id is string && data.id == taskId && isValidId(data.id)
+        && data.userId is string && data.userId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && isValidSubject(data.subject)
+        && data.completed is bool
+        && isValidDateStr(data.dueDate)
+        && (!('dueTime' in data) || (data.dueTime is string && data.dueTime.size() <= 10))
+        && data.priority in ['low', 'medium', 'high']
+        && data.estimatedMinutes is number && data.estimatedMinutes >= 0 && data.estimatedMinutes <= 1440
+        && (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() <= 64))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    function isValidDailyJournalDay(data, dateStr) {
+      return data.keys().hasAll(['date', 'entries', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'mood', 'entries', 'updatedAt'])
+        && data.date is string && data.date == dateStr && isValidDateStr(data.date)
+        && (!('mood' in data) || data.mood in ['focused', 'curious', 'breakthrough', 'steady', 'tired'])
+        && data.entries is list && data.entries.size() <= 200
+        && (data.entries.size() == 0 || data.entries[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Trusted Admin Registry (read-only for clients) ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, write: if false;
+    }
+
+    // --- Private Per-User Profile & Subcollections ---
     match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow write: if isOwner(userId) || isAdmin();
-      
-      // User subcollections
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().role == 'student'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().updatedAt == request.time
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatarUrl', 'bio', 'targetDailyHours', 'favoriteSubject', 'targetExams', 'joinDate', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Per-user settings & streak docs
+      match /meta/settings {
+        allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create, update: if isSignedIn()
+          && isValidId(userId)
+          && (isOwner(userId) || isAdmin())
+          && isValidUserSettings(incoming())
+          && incoming().updatedAt == request.time;
+        allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /meta/streak {
+        allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create, update: if isSignedIn()
+          && isValidId(userId)
+          && (isOwner(userId) || isAdmin())
+          && isValidStreakData(incoming())
+          && incoming().updatedAt == request.time;
+        allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Per-user study sessions
       match /sessions/{sessionId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isOwner(userId) || isAdmin();
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidStudySession(incoming(), userId, sessionId);
+
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidStudySession(incoming(), userId, sessionId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'durationSeconds', 'date', 'timestamp', 'notes', 'taskId', 'mode']))
+          );
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
       }
-      
+
+      // Per-user tasks
       match /tasks/{taskId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isOwner(userId) || isAdmin();
-      }
-      
-      match /streak/{streakId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isOwner(userId) || isAdmin();
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(taskId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isOwner(userId)
+          && isValidTaskItem(incoming(), userId, taskId);
+
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidTaskItem(incoming(), userId, taskId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'completed', 'dueDate', 'dueTime', 'priority', 'estimatedMinutes', 'completedAt', 'notes']))
+          );
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(taskId) && (isOwner(userId) || isAdmin());
       }
 
-      match /pyq_attempts/{attemptId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isOwner(userId) || isAdmin();
-      }
-    }
-    
-    // Top level collections fallback
-    match /study_sessions/{sessionId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow write: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
-    }
+      // Per-user daily thoughts & actions journal (keyed by IST YYYY-MM-DD)
+      match /daily_logs/{dateStr} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidDateStr(dateStr) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
 
-    // JEE Mains PYQ Question Bank
-    match /jee_pyqs/{questionId} {
-      allow read: if true;
-      allow write: if isAuthenticated();
+        allow create, update: if isSignedIn()
+          && isValidId(userId)
+          && isValidDateStr(dateStr)
+          && (isOwner(userId) || isAdmin())
+          && isValidDailyJournalDay(incoming(), dateStr)
+          && incoming().updatedAt == request.time;
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidDateStr(dateStr) && (isOwner(userId) || isAdmin());
+      }
     }
   }
 }
