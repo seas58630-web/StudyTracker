@@ -42,58 +42,35 @@ export const StreakWidget: React.FC = () => {
   };
 
   return (
-    <div 
+    <div
       id="streak-consistency-widget-card"
-      className="bento-card floating-widget rounded-2xl sm:rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-white/10 p-5 sm:p-7 backdrop-blur-xl space-y-6"
+      className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5"
     >
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-amber-500/10 dark:bg-amber-950/40 text-amber-500 border border-amber-500/20">
-            <Flame className="w-5 h-5 fill-amber-500 text-amber-500 animate-pulse" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-                Study Streak & XP System
-              </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-                Lvl {xpData.userLevel}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Build daily consistency and level up your academic rank
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-[10px] font-mono text-slate-500 dark:text-slate-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>IST (UTC+5:30)</span>
-          </div>
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold">
-            <Trophy className="w-3.5 h-3.5" />
-            <span>Best: {streak.bestStreak}d</span>
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200/70 dark:border-slate-800">
+        <div>
+          <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+            <Flame className="w-4 h-4 text-amber-500 shrink-0" />
+            <span>Study Streak &amp; XP</span>
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+            Level {xpData.userLevel} · Best {streak.bestStreak}d · IST (UTC+5:30)
+          </p>
         </div>
       </div>
 
       {/* Streak Big Counter and Status */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-2xl bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-transparent border border-amber-500/20 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between py-2 gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="relative flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white shadow-lg shadow-orange-500/25 shrink-0">
-            <Flame className="w-8 h-8 fill-white animate-pulse" />
-            <span className="absolute -bottom-1 -right-1 text-[10px] font-black bg-slate-900 text-amber-400 px-1.5 py-0.5 rounded-full border border-amber-500">
-              {streak.currentStreak}
-            </span>
+          <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-amber-500/15 text-amber-500 shrink-0">
+            <Flame className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-              {streak.currentStreak} <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">Day Streak</span>
+            <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight font-mono tabular-nums">
+              {streak.currentStreak} <span className="text-sm font-medium text-slate-500 dark:text-slate-400">day streak</span>
             </div>
-            <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
-              {streak.currentStreak >= 7 ? '🔥 Master Momentum! 2.0x XP Multiplier active.' : 'Consistent effort builds mastery.'}
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              {streak.currentStreak >= 7 ? '2.0x XP multiplier active.' : 'Consistent daily sessions build momentum.'}
             </p>
           </div>
         </div>

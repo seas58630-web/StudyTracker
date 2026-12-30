@@ -228,9 +228,9 @@ export const StopwatchTimerWidget: React.FC = () => {
   return (
     <>
       {/* NORMAL WIDGET CARD VIEW */}
-      <div 
+      <div
         id="study-session-widget-card"
-        className="bento-card floating-widget relative rounded-2xl sm:rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-white/10 p-5 sm:p-7 flex flex-col justify-between overflow-hidden backdrop-blur-xl"
+        className="relative rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between overflow-hidden"
       >
         {/* Dynamic Subject Accent Bar */}
         <div 

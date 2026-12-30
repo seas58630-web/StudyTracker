@@ -126,6 +126,85 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const { logStudySession, triggerCelebration, settings, activeTab, setActiveTab } = useApp();
 
   const [persistedInitial] = useState<PersistedActiveSession | null>(() => getPersistedSession());
+  const [initialRecovery] = useState(() => {
+    const now = Date.now();
+    const defaultMins = parseInt(persistedInitial?.customMinutes || '25', 10) || 25;
+    const initialCountdown =
+      persistedInitial && persistedInitial.initialCountdownSeconds > 0
+        ? persistedInitial.initialCountdownSeconds
+        : defaultMins * 60;
+
+    let secondsLeft = defaultMins * 60;
+    let stopwatchSeconds = 0;
+    let isRunning = false;
+    let targetEndTime: number | null = null;
+    let stopwatchStartTime: number | null = null;
+    let accumulatedStopwatchSeconds = 0;
+
+    if (persistedInitial) {
+      if (persistedInitial.mode === 'countdown') {
+        const savedSeconds =
+          typeof persistedInitial.secondsLeft === 'number'
+            ? Math.max(0, persistedInitial.secondsLeft)
+            : initialCountdown;
+
+        if (persistedInitial.isRunning) {
+          const computedTarget =
+            persistedInitial.targetEndTime ||
+            (persistedInitial.lastUpdated ? persistedInitial.lastUpdated + savedSeconds * 1000 : null);
+          if (computedTarget) {
+            const remaining = Math.max(0, Math.ceil((computedTarget - now) / 1000));
+            secondsLeft = remaining;
+            if (remaining > 0) {
+              isRunning = true;
+              targetEndTime = computedTarget;
+            }
+          } else {
+            secondsLeft = savedSeconds;
+          }
+        } else {
+          secondsLeft = savedSeconds;
+        }
+      } else {
+        const savedStopwatch = Math.max(0, persistedInitial.stopwatchSeconds || 0);
+        if (persistedInitial.isRunning) {
+          if (persistedInitial.stopwatchStartTime) {
+            accumulatedStopwatchSeconds = persistedInitial.accumulatedStopwatchSeconds ?? savedStopwatch;
+            stopwatchStartTime = persistedInitial.stopwatchStartTime;
+            const elapsed = Math.max(0, Math.floor((now - stopwatchStartTime) / 1000));
+            stopwatchSeconds = accumulatedStopwatchSeconds + elapsed;
+          } else {
+            accumulatedStopwatchSeconds = savedStopwatch;
+            stopwatchStartTime = persistedInitial.lastUpdated || now;
+            const elapsed = Math.max(0, Math.floor((now - stopwatchStartTime) / 1000));
+            stopwatchSeconds = accumulatedStopwatchSeconds + elapsed;
+          }
+          isRunning = true;
+        } else {
+          stopwatchSeconds = savedStopwatch;
+          accumulatedStopwatchSeconds = savedStopwatch;
+        }
+      }
+    }
+
+    const hasRestoredProgress = Boolean(
+      persistedInitial &&
+        (isRunning ||
+          stopwatchSeconds > 0 ||
+          (persistedInitial.mode === 'countdown' && secondsLeft < initialCountdown))
+    );
+
+    return {
+      initialCountdown,
+      secondsLeft,
+      stopwatchSeconds,
+      isRunning,
+      targetEndTime,
+      stopwatchStartTime,
+      accumulatedStopwatchSeconds,
+      hasRestoredProgress,
+    };
+  });
   const initialPipSettings = getPersistedPipSettings();
 
   const [mode, setRawMode] = useState<'countdown' | 'stopwatch'>(() => persistedInitial?.mode || 'countdown');
@@ -141,59 +220,16 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setRawMode(newMode);
   };
 
-  // Countdown state with wall-clock recovery
-  const [initialCountdownSeconds, setInitialCountdownSeconds] = useState<number>(() => {
-    if (persistedInitial && persistedInitial.initialCountdownSeconds > 0) {
-      return persistedInitial.initialCountdownSeconds;
-    }
-    const mins = parseInt(persistedInitial?.customMinutes || '25', 10) || 25;
-    return mins * 60;
-  });
-
-  const [secondsLeft, setSecondsLeft] = useState<number>(() => {
-    if (!persistedInitial) return 25 * 60;
-    if (persistedInitial.mode === 'countdown') {
-      if (persistedInitial.isRunning && persistedInitial.lastUpdated) {
-        const elapsed = Math.max(0, Math.floor((Date.now() - persistedInitial.lastUpdated) / 1000));
-        return Math.max(0, persistedInitial.secondsLeft - elapsed);
-      }
-      return persistedInitial.secondsLeft;
-    }
-    return (parseInt(persistedInitial.customMinutes || '25', 10) || 25) * 60;
-  });
-
-  // Stopwatch state with wall-clock recovery
-  const [stopwatchSeconds, setStopwatchSeconds] = useState<number>(() => {
-    if (!persistedInitial) return 0;
-    if (persistedInitial.mode === 'stopwatch') {
-      if (persistedInitial.isRunning && persistedInitial.lastUpdated) {
-        const elapsed = Math.max(0, Math.floor((Date.now() - persistedInitial.lastUpdated) / 1000));
-        return (persistedInitial.stopwatchSeconds || 0) + elapsed;
-      }
-      return persistedInitial.stopwatchSeconds || 0;
-    }
-    return 0;
-  });
-
-  // Running state
-  const [isRunning, setIsRunning] = useState<boolean>(() => {
-    if (!persistedInitial) return false;
-    if (persistedInitial.isRunning) {
-      if (persistedInitial.mode === 'countdown') {
-        const elapsed = Math.max(0, Math.floor((Date.now() - (persistedInitial.lastUpdated || Date.now())) / 1000));
-        return (persistedInitial.secondsLeft - elapsed) > 0;
-      }
-      return true;
-    }
-    return false;
-  });
+  // Countdown & Stopwatch state (resumes ONLY if a previous session was left running)
+  const [initialCountdownSeconds, setInitialCountdownSeconds] = useState<number>(initialRecovery.initialCountdown);
+  const [secondsLeft, setSecondsLeft] = useState<number>(initialRecovery.secondsLeft);
+  const [stopwatchSeconds, setStopwatchSeconds] = useState<number>(initialRecovery.stopwatchSeconds);
+  const [isRunning, setIsRunning] = useState<boolean>(initialRecovery.isRunning);
 
   const [sessionNotes, setSessionNotes] = useState<string>(() => persistedInitial?.sessionNotes || '');
   const [completedNotification, setCompletedNotification] = useState<boolean>(false);
   const [loggedNotificationText, setLoggedNotificationText] = useState<string>('');
-  const [sessionRestoredNotice, setSessionRestoredNotice] = useState<boolean>(
-    () => Boolean(persistedInitial && (persistedInitial.isRunning || persistedInitial.stopwatchSeconds > 0 || (persistedInitial.secondsLeft < (persistedInitial.initialCountdownSeconds || 1500))))
-  );
+  const [sessionRestoredNotice, setSessionRestoredNotice] = useState<boolean>(initialRecovery.hasRestoredProgress);
 
   // Picture-in-Picture States
   const [isPipMode, setIsPipMode] = useState<boolean>(false);
@@ -210,25 +246,24 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [isFullFocusMode, setIsFullFocusMode] = useState<boolean>(false);
   const [ambientAudioActive, setAmbientAudioActive] = useState<boolean>(false);
 
-  // High precision refs
-  const targetEndTimeRef = useRef<number | null>(
-    persistedInitial?.isRunning && persistedInitial.mode === 'countdown'
-      ? (persistedInitial.targetEndTime || (persistedInitial.lastUpdated ? persistedInitial.lastUpdated + (persistedInitial.secondsLeft || 1500) * 1000 : null))
-      : null
-  );
+  // High precision refs (restored ONLY when a previous session was left running)
+  const targetEndTimeRef = useRef<number | null>(initialRecovery.targetEndTime);
+  const stopwatchStartTimeRef = useRef<number | null>(initialRecovery.stopwatchStartTime);
+  const accumulatedStopwatchSecondsRef = useRef<number>(initialRecovery.accumulatedStopwatchSeconds);
 
-  const stopwatchStartTimeRef = useRef<number | null>(
-    persistedInitial?.isRunning && persistedInitial.mode === 'stopwatch'
-      ? (persistedInitial.stopwatchStartTime || persistedInitial.lastUpdated || Date.now())
-      : null
-  );
-
-  const accumulatedStopwatchSecondsRef = useRef<number>(
-    persistedInitial?.accumulatedStopwatchSeconds ?? (persistedInitial?.stopwatchSeconds || 0)
-  );
-
+  const activeExternalPipTypeRef = useRef<'document' | 'video' | 'popup' | null>(null);
+  const isRunningRef = useRef<boolean>(initialRecovery.isRunning);
+  const handleStartPauseRef = useRef<() => void>(() => {});
   const workerRef = useRef<Worker | null>(null);
   const completedHandledRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    activeExternalPipTypeRef.current = activeExternalPipType;
+  }, [activeExternalPipType]);
+
+  useEffect(() => {
+    isRunningRef.current = isRunning;
+  }, [isRunning]);
 
   // Save PiP preferences
   useEffect(() => {
@@ -503,6 +538,10 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setIsRunning(false);
     }
   };
+
+  useEffect(() => {
+    handleStartPauseRef.current = handleStartPause;
+  });
 
   const handleReset = () => {
     setIsRunning(false);
@@ -817,7 +856,7 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   // Sync external PiP windows whenever timer state updates
-  // Pre-initialize background canvas & video stream so Video PiP is ALWAYS warm & ready to pop out instantly
+  // Pre-initialize hidden PiP canvas & video shell WITHOUT autoplay so it never hijacks timer state on load
   useEffect(() => {
     try {
       if (typeof document === 'undefined') return;
@@ -831,13 +870,13 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         canvasRef.current = canvas;
       }
 
-      // 2. Create or ensure hidden video element
+      // 2. Create or ensure hidden video element (paused, no autoplay)
       let video = videoRef.current;
       if (!video) {
         video = document.createElement('video');
         video.muted = true;
         video.playsInline = true;
-        video.autoplay = true;
+        video.autoplay = false;
         video.width = 512;
         video.height = 288;
         // Non-zero dimensions & layout presence required by browser PiP engines
@@ -853,27 +892,28 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         videoRef.current = video;
 
         video.addEventListener('leavepictureinpicture', () => {
+          activeExternalPipTypeRef.current = null;
           setActiveExternalPipType(null);
+          if (video && !video.paused) {
+            video.pause();
+          }
         });
 
-        // Remote control from native OS PiP window play/pause controls
+        // Remote control from native OS PiP window play/pause controls — ONLY when OS Video PiP is active
         video.addEventListener('pause', () => {
-          setIsRunning(false);
+          if (activeExternalPipTypeRef.current === 'video' && isRunningRef.current) {
+            handleStartPauseRef.current();
+          }
         });
         video.addEventListener('play', () => {
-          setIsRunning(true);
+          if (activeExternalPipTypeRef.current === 'video' && !isRunningRef.current) {
+            handleStartPauseRef.current();
+          }
         });
       }
 
-      // Initial draw
+      // Initial static draw only (no captureStream / play() until user requests Video PiP)
       drawTimerCanvasHUD();
-
-      // Connect capture stream
-      const stream = (canvas as any).captureStream ? (canvas as any).captureStream(30) : null;
-      if (stream && video && !video.srcObject) {
-        video.srcObject = stream;
-        video.play().catch(() => {});
-      }
     } catch (err) {
       console.warn('PiP engine init note:', err);
     }
@@ -987,6 +1027,7 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
         if ((video as any).requestPictureInPicture) {
           await (video as any).requestPictureInPicture();
+          activeExternalPipTypeRef.current = 'video';
           setActiveExternalPipType('video');
 
           // Hook mediaSession for OS-level overlay controls safely
@@ -997,8 +1038,8 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
                 artist: 'StudyTracker Focus Chamber',
                 album: isRunning ? 'Active' : 'Paused',
               });
-              try { navigator.mediaSession.setActionHandler('play', () => handleStartPause()); } catch {}
-              try { navigator.mediaSession.setActionHandler('pause', () => handleStartPause()); } catch {}
+              try { navigator.mediaSession.setActionHandler('play', () => handleStartPauseRef.current()); } catch {}
+              try { navigator.mediaSession.setActionHandler('pause', () => handleStartPauseRef.current()); } catch {}
               try { navigator.mediaSession.setActionHandler('stop', () => handleReset()); } catch {}
             }
           } catch {}
@@ -1021,8 +1062,12 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
 
     if (activeExternalPipType === 'video') {
+      activeExternalPipTypeRef.current = null;
       if (document.pictureInPictureElement) {
         (document as any).exitPictureInPicture().catch(() => {});
+      }
+      if (videoRef.current && !videoRef.current.paused) {
+        videoRef.current.pause();
       }
     }
 
@@ -1031,6 +1076,7 @@ export const TimerProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       popupWindowRef.current = null;
     }
 
+    activeExternalPipTypeRef.current = null;
     setActiveExternalPipType(null);
   };
 

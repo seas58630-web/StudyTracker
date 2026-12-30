@@ -4,13 +4,8 @@ import {
   FlaskConical, 
   Dna, 
   Binary, 
-  Play, 
-  Pause, 
   Zap, 
-  Sparkles,
-  Info,
-  Clock,
-  Layers
+  Clock
 } from 'lucide-react';
 import { SubjectType } from '../../types';
 import { SUBJECT_CONFIGS } from '../../data/initialData';
@@ -26,10 +21,10 @@ interface SimulationModel {
 }
 
 export const SubjectVisualizerSection: React.FC = () => {
-  const { settings, sessions } = useApp();
+  const { sessions } = useApp();
   const [activeSubject, setActiveSubject] = useState<SubjectType>('Physics');
   const [activeVariant, setActiveVariant] = useState<string>('cradle');
-  const [isSimulating, setIsSimulating] = useState<boolean>(true);
+  const isSimulating = true;
 
   const subjects: SubjectType[] = ['Physics', 'Chemistry', 'Biology', 'Mathematics'];
 
@@ -164,186 +159,112 @@ export const SubjectVisualizerSection: React.FC = () => {
   const subjectSessionCount = sessions.filter(s => s.subject === activeSubject).length;
 
   return (
-    <div 
+    <section
       id="interactive-subject-visualizers-card"
-      className="bento-card floating-widget rounded-2xl sm:rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-white/10 p-5 sm:p-7 backdrop-blur-xl relative overflow-hidden"
+      className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5"
     >
-      {/* Dynamic top highlight line */}
-      <div 
-        className="absolute top-0 left-0 right-0 h-1 transition-colors duration-500"
-        style={{ backgroundColor: cfg.color }}
-      />
-
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2.5">
-          <div 
-            className="p-2 rounded-xl text-white shadow-xs transition-all"
-            style={{ backgroundColor: cfg.color }}
-          >
-            <Atom className="w-5 h-5 animate-spin-slow" />
-          </div>
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-              <span>Scientific Concept Simulations</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                Live 60 FPS
-              </span>
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Interactive physics, chemistry, biology, and mathematical canvas models
-            </p>
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+        <div>
+          <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+            <Atom className="w-4 h-4 shrink-0" style={{ color: cfg.color }} />
+            <span>Subject Simulations</span>
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Interactive live scientific models
+          </p>
         </div>
 
-        {/* Controls */}
-        <div className="flex items-center gap-2">
-          <button
-            id="toggle-simulation-active-btn"
-            onClick={() => setIsSimulating(!isSimulating)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-              isSimulating
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            {isSimulating ? (
-              <>
-                <Pause className="w-3.5 h-3.5" />
-                <span>Active</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-3.5 h-3.5" />
-                <span>Paused</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Subject Selector Tabs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
-        {subjects.map((sub) => {
-          const subCfg = SUBJECT_CONFIGS[sub];
-          const isSelected = activeSubject === sub;
-          return (
-            <button
-              key={sub}
-              id={`sim-tab-${sub.toLowerCase()}`}
-              onClick={() => handleSelectSubject(sub)}
-              className={`p-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-between gap-2 ${
-                isSelected
-                  ? 'shadow-xs scale-[1.02]'
-                  : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
-              }`}
-              style={{
-                backgroundColor: isSelected ? `${subCfg.color}15` : undefined,
-                borderColor: isSelected ? subCfg.color : undefined,
-                color: isSelected ? subCfg.color : undefined,
-              }}
-            >
-              <div className="flex items-center gap-2 truncate">
-                {subjectSimulations[sub].icon}
-                <span className="truncate">{sub}</span>
-              </div>
-              {isSelected && (
-                <span className="w-2 h-2 rounded-full animate-ping shrink-0" style={{ backgroundColor: subCfg.color }} />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Simulation Model Switcher Pills */}
-      <div className="flex items-center gap-2 mb-5 overflow-x-auto pb-1 text-xs">
-        <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1 shrink-0">
-          <Layers className="w-3.5 h-3.5 text-purple-400" />
-          Models:
+        <span
+          id="simulation-focus-status"
+          className="text-xs font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0"
+        >
+          Live
         </span>
-        {currentSubjectSims.models.map((model) => {
-          const isModelActive = (activeVariant === model.id) || (!activeVariant && model.id === currentSubjectSims.models[0].id);
-          return (
-            <button
-              key={model.id}
-              onClick={() => setActiveVariant(model.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
-                isModelActive
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
-              }`}
-            >
-              {model.name}
-            </button>
-          );
-        })}
       </div>
 
-      {/* Main Interactive Stage: Simulation Visualizer + Academic Context */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center bg-slate-950/40 dark:bg-slate-950/80 p-4 sm:p-5 rounded-2xl border border-slate-200/40 dark:border-slate-800/80">
-        {/* Left: Dynamic Canvas Animation (5 Cols) */}
-        <div className="md:col-span-5 flex flex-col items-center justify-center p-3 rounded-xl bg-black/40 border border-slate-800/60 shadow-inner">
+      {/* Subject & Model Selectors */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 overflow-x-auto max-w-full">
+          {subjects.map((sub) => {
+            const subCfg = SUBJECT_CONFIGS[sub];
+            const isSelected = activeSubject === sub;
+            return (
+              <button
+                key={sub}
+                id={`sim-tab-${sub.toLowerCase()}`}
+                onClick={() => handleSelectSubject(sub)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  isSelected
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+                style={isSelected ? { color: subCfg.color } : undefined}
+              >
+                {sub}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
+          {currentSubjectSims.models.map((model) => {
+            const isModelActive = activeVariant === model.id || (!activeVariant && model.id === currentSubjectSims.models[0].id);
+            return (
+              <button
+                key={model.id}
+                onClick={() => setActiveVariant(model.id)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  isModelActive
+                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {model.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Stage: Static/Active Canvas + Details */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center pt-1">
+        <div className="md:col-span-5 flex flex-col items-center justify-center">
           <SubjectAnimation
             subject={activeSubject}
             variant={currentModel.id}
             isActive={isSimulating}
             className="w-full flex justify-center"
           />
-          <div className="flex items-center gap-2 mt-2 text-[10px] font-mono text-slate-400">
-            <span className={`w-1.5 h-1.5 rounded-full ${isSimulating ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}`} />
-            <span>Interactive 2D Physics</span>
-            <span>•</span>
-            <span className="text-slate-500 font-bold">60 FPS</span>
-          </div>
         </div>
 
-        {/* Right: Academic Context & Formula Badges (7 Cols) */}
         <div className="md:col-span-7 space-y-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
             <div>
-              <span 
-                className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md"
-                style={{ backgroundColor: `${cfg.color}20`, color: cfg.color }}
-              >
+              <p className="text-xs font-medium" style={{ color: cfg.color }}>
                 {currentModel.concept}
-              </span>
-              <h4 className="text-base font-bold text-slate-900 dark:text-white mt-1">
+              </p>
+              <h4 className="text-base font-semibold text-slate-900 dark:text-white mt-0.5">
                 {currentModel.name}
               </h4>
             </div>
-
-            <div className="text-right">
-              <span className="text-[10px] text-slate-400 block font-mono">Live Subject Log</span>
-              <span className="text-xs font-bold font-mono text-slate-800 dark:text-slate-200 flex items-center gap-1 justify-end">
-                <Clock className="w-3 h-3 text-emerald-400" />
-                {subjectHours} hrs ({subjectSessionCount} sessions)
-              </span>
-            </div>
+            <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 whitespace-nowrap">
+              <Clock className="w-3 h-3" />
+              {subjectHours}h · {subjectSessionCount} sessions
+            </span>
           </div>
 
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
             {currentModel.description}
           </p>
 
-          {/* Key Formulas */}
-          <div>
-            <span className="text-[10px] font-mono font-semibold text-slate-400 uppercase tracking-wider block mb-1.5 flex items-center gap-1">
-              <Info className="w-3 h-3 text-purple-400" />
-              Core Scientific Principles & Formulas:
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {currentModel.keyFormulas.map((formula, idx) => (
-                <span
-                  key={idx}
-                  className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 shadow-xs"
-                >
-                  {formula}
-                </span>
-              ))}
-            </div>
+          <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-mono text-slate-700 dark:text-slate-300">
+            {currentModel.keyFormulas.map((formula, idx) => (
+              <span key={idx}>{formula}</span>
+            ))}
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };

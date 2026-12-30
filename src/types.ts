@@ -104,67 +104,6 @@ export interface AdminUserData {
   tasks: TaskItem[];
 }
 
-export interface QuestionOption {
-  id: string; // 'A' | 'B' | 'C' | 'D'
-  text: string;
-  mathExpression?: string;
-}
-
-export type QuestionDifficulty = 'Easy' | 'Medium' | 'Hard';
-
-export interface QuestionItem {
-  id: string;
-  subject: SubjectType;
-  topic: string;
-  subtopic?: string;
-  difficulty: QuestionDifficulty;
-  marks: number;
-  negativeMarks: number;
-  examTag?: string;
-  prompt: string;
-  diagramType?: 
-    | 'circuit' 
-    | 'optics' 
-    | 'projectile' 
-    | 'chemistry_reaction' 
-    | 'cell_structure' 
-    | 'parabola' 
-    | 'vectors' 
-    | 'resonance'
-    | 'trajectory_curvature'
-    | 'stacked_blocks'
-    | 'pulley_mass'
-    | 'potentiometer'
-    | 'wheatstone_bridge'
-    | 'parallel_plate_capacitor'
-    | 'lcr_resonance'
-    | 'zener_regulator'
-    | 'logic_gates'
-    | 'cft_octahedral'
-    | string;
-  diagramTitle?: string;
-  options: QuestionOption[];
-  correctOptionId: string;
-  explanation: {
-    concept: string;
-    steps: string[];
-    formulaUsed?: string;
-    keyTakeaway?: string;
-  };
-  hint?: string;
-}
-
-export type QuestionAttemptStatus = 'not_visited' | 'not_answered' | 'answered' | 'marked_for_review' | 'answered_and_marked';
-
-export interface UserQuestionState {
-  selectedOptionId?: string;
-  isMarkedForReview: boolean;
-  isAnswerChecked: boolean;
-  timeSpentSeconds: number;
-  isBookmarked: boolean;
-  status: QuestionAttemptStatus;
-}
-
 export type BadgeCategory = 'streak' | 'daily_goal' | 'focus_milestone';
 export type BadgeTier = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
 

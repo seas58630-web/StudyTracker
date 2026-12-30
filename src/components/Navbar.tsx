@@ -20,7 +20,6 @@ import {
   Volume2,
   VolumeX,
   Compass,
-  BookOpenCheck,
   Award,
   PictureInPicture2
 } from 'lucide-react';
@@ -29,7 +28,7 @@ import { useTimer } from '../context/TimerContext';
 import { ThemeType } from '../types';
 import { soundManager } from '../utils/soundManager';
 
-export type PageTab = 'dashboard' | 'questions' | 'history' | 'analytics' | 'profile' | 'settings' | 'auth' | 'admin';
+export type PageTab = 'dashboard' | 'history' | 'analytics' | 'profile' | 'settings' | 'auth' | 'admin';
 
 export const Navbar: React.FC = () => {
   const { 
@@ -77,7 +76,6 @@ export const Navbar: React.FC = () => {
 
   const navItems: { id: PageTab; label: string; shortLabel: string; icon: React.ElementType }[] = [
     { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
-    { id: 'questions', label: 'Question Solving', shortLabel: 'Solve', icon: BookOpenCheck },
     { id: 'history', label: 'History & Logs', shortLabel: 'History', icon: CalendarDays },
     { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', icon: BarChart3 },
     ...(isAdmin ? [{ id: 'admin' as PageTab, label: 'Admin Panel', shortLabel: 'Admin', icon: ShieldCheck }] : []),
@@ -88,7 +86,6 @@ export const Navbar: React.FC = () => {
   // Mobile bottom bar items
   const mobileBottomItems: { id: PageTab; label: string; icon: React.ElementType }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'questions', label: 'Solve', icon: BookOpenCheck },
     { id: 'history', label: 'History', icon: CalendarDays },
     { id: 'analytics', label: 'Stats', icon: BarChart3 },
     { id: 'settings', label: 'Themes', icon: Palette },
@@ -628,7 +625,7 @@ export const Navbar: React.FC = () => {
         aria-label="Mobile Bottom Navigation"
         className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl border-t border-slate-200/90 dark:border-slate-800/90 px-1 py-1 shadow-[0_-8px_25px_rgba(0,0,0,0.1)] transition-colors pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
-        <div className="grid grid-cols-6 items-center justify-between w-full max-w-lg mx-auto gap-0.5">
+        <div className="grid grid-cols-5 items-center justify-between w-full max-w-lg mx-auto gap-0.5">
           {mobileBottomItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;

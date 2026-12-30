@@ -119,9 +119,9 @@ export const DailyTasksWidget: React.FC = () => {
   const isAvengers = settings.theme === 'avengers';
 
   return (
-    <div 
+    <div
       id="daily-tasks-widget-card"
-      className="bento-card floating-widget rounded-2xl sm:rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-white/10 p-5 sm:p-7 backdrop-blur-xl"
+      className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-5 sm:p-6"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">

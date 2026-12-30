@@ -12,7 +12,6 @@ import { HistoryCalendarPage } from './pages/HistoryCalendarPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
-import { QuestionSolvingPage } from './pages/QuestionSolvingPage';
 
 function AppContent() {
   const { activeTab, settings } = useApp();
@@ -29,8 +28,6 @@ function AppContent() {
     switch (activeTab) {
       case 'dashboard':
         return <DashboardPage />;
-      case 'questions':
-        return <QuestionSolvingPage />;
       case 'history':
         return <HistoryCalendarPage />;
       case 'analytics':

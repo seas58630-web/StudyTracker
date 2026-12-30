@@ -12,6 +12,7 @@ import { useApp } from '../context/AppContext';
 import { SUBJECT_CONFIGS, getTodayDateString } from '../data/initialData';
 import { SubjectType } from '../types';
 import { soundManager } from '../utils/soundManager';
+import { DailyThoughtsWidget } from '../components/widgets/DailyThoughtsWidget';
 
 export const HistoryCalendarPage: React.FC = () => {
   const { 
@@ -486,6 +487,18 @@ export const HistoryCalendarPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Daily Thoughts & Actions Journal (synced with selected calendar date) */}
+      <DailyThoughtsWidget
+        selectedDate={selectedDateStr}
+        onSelectDate={(dateStr) => {
+          setSelectedDateStr(dateStr);
+          const [y, m] = dateStr.split('-').map(Number);
+          if (y && m && (y !== year || m - 1 !== month)) {
+            setCurrentDate(new Date(y, m - 1, 1));
+          }
+        }}
+      />
 
       {/* Plan Task Modal */}
       {showAddTaskModal && (

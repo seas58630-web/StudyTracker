@@ -48,8 +48,8 @@ import {
 
 interface AppContextType {
   // Navigation
-  activeTab: 'dashboard' | 'questions' | 'history' | 'analytics' | 'profile' | 'settings' | 'auth' | 'admin';
-  setActiveTab: (tab: 'dashboard' | 'questions' | 'history' | 'analytics' | 'profile' | 'settings' | 'auth' | 'admin') => void;
+  activeTab: 'dashboard' | 'history' | 'analytics' | 'profile' | 'settings' | 'auth' | 'admin';
+  setActiveTab: (tab: 'dashboard' | 'history' | 'analytics' | 'profile' | 'settings' | 'auth' | 'admin') => void;
 
   // User Profile & Local Auth
   user: UserProfile;
@@ -131,7 +131,7 @@ const STORAGE_KEYS = {
 };
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'questions' | 'history' | 'analytics' | 'profile' | 'settings' | 'auth' | 'admin'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'history' | 'analytics' | 'profile' | 'settings' | 'auth' | 'admin'>('dashboard');
   
   // Auth state
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);

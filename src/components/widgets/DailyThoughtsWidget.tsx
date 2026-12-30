@@ -72,7 +72,15 @@ const formatReadableDateIST = (dateStr: string): string => {
   }
 };
 
-export const DailyThoughtsWidget: React.FC = () => {
+interface DailyThoughtsWidgetProps {
+  selectedDate?: string;
+  onSelectDate?: (dateStr: string) => void;
+}
+
+export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
+  selectedDate,
+  onSelectDate,
+}) => {
   const {
     user,
     settings,
@@ -87,7 +95,16 @@ export const DailyThoughtsWidget: React.FC = () => {
     promoteDailyEntryToTask,
   } = useApp();
 
-  const [selectedDateIST, setSelectedDateIST] = useState<string>(todayDateIST);
+  const [internalDateIST, setInternalDateIST] = useState<string>(todayDateIST);
+  const selectedDateIST = selectedDate || internalDateIST;
+  const setSelectedDateIST = (dateStr: string) => {
+    if (onSelectDate) {
+      onSelectDate(dateStr);
+    } else {
+      setInternalDateIST(dateStr);
+    }
+  };
+
   const [composerType, setComposerType] = useState<DailyEntryType>('thought');
   const [composerText, setComposerText] = useState<string>('');
   const [activePromptTag, setActivePromptTag] = useState<string | undefined>(undefined);
@@ -120,6 +137,7 @@ export const DailyThoughtsWidget: React.FC = () => {
   };
 
   const isViewingToday = selectedDateIST === todayDateIST;
+  const isAtOrAfterToday = selectedDateIST >= todayDateIST;
 
   // Sorted archive dates with entries or mood logs
   const loggedArchiveDates = useMemo(() => {
@@ -196,7 +214,7 @@ export const DailyThoughtsWidget: React.FC = () => {
 
   const handleStepDay = (offset: number) => {
     const nextDate = getDateOffset(offset, selectedDateIST);
-    if (nextDate > todayDateIST) return;
+    if (offset > 0 && nextDate > todayDateIST) return;
     setSelectedDateIST(nextDate);
     setEditingEntryId(null);
     setPromotingEntryId(null);
@@ -207,7 +225,7 @@ export const DailyThoughtsWidget: React.FC = () => {
     <section
       id="daily-thoughts-actions-widget"
       aria-label="Daily Thoughts and Actions"
-      className="bento-card floating-widget rounded-2xl sm:rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-white/10 p-5 sm:p-7 backdrop-blur-xl"
+      className="bento-card rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 p-5 sm:p-6 shadow-xs backdrop-blur-xs"
     >
       {/* Header & IST Archive Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
@@ -278,11 +296,11 @@ export const DailyThoughtsWidget: React.FC = () => {
               type="button"
               id="btn-thoughts-next-day"
               onClick={() => handleStepDay(1)}
-              disabled={isViewingToday}
+              disabled={isAtOrAfterToday}
               title="Next IST day"
               aria-label="Next day"
               className={`p-1.5 rounded-lg transition-colors ${
-                isViewingToday
+                isAtOrAfterToday
                   ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white'
               }`}
@@ -371,7 +389,7 @@ export const DailyThoughtsWidget: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="flex flex-wrap items-center gap-2">
           {MOOD_OPTIONS.map((moodOpt) => {
             const Icon = moodOpt.icon;
             const isSelected = currentDayLog.mood === moodOpt.id;
@@ -468,9 +486,9 @@ export const DailyThoughtsWidget: React.FC = () => {
             className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 resize-none focus:outline-none leading-relaxed"
           />
 
-          <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between gap-2">
+          <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
             {/* Quick Timestamped Reflection Prompt Starters */}
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+            <div className="flex flex-wrap items-center gap-1">
               {REFLECTION_PROMPTS.map((prompt) => (
                 <button
                   key={prompt.id}

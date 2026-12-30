@@ -298,7 +298,9 @@ export const PhysicsAnimation: React.FC<PhysicsAnimationProps> = ({
         ctx.stroke();
       }
 
-      animationFrameId = requestAnimationFrame(render);
+      if (isActive) {
+        animationFrameId = requestAnimationFrame(render);
+      }
     };
 
     render();
@@ -315,9 +317,8 @@ export const PhysicsAnimation: React.FC<PhysicsAnimationProps> = ({
   };
 
   return (
-    <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-900/40 border border-sky-500/20 backdrop-blur-xs w-full max-w-[280px]">
-      <div className="text-[11px] font-mono font-medium text-sky-400 mb-1 flex items-center gap-1.5 truncate max-w-full">
-        <span className={`w-2 h-2 rounded-full shrink-0 ${isActive ? 'bg-sky-400 animate-ping' : 'bg-slate-500'}`} />
+    <div className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 w-full max-w-[280px]">
+      <div className="text-[11px] font-mono font-medium text-sky-400 mb-1.5 flex items-center gap-1.5 truncate max-w-full">
         <span className="truncate">{titles[variant]}</span>
       </div>
       <canvas
