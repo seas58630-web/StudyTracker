@@ -488,7 +488,7 @@ export const HistoryCalendarPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Daily Thoughts & Actions Journal (synced with selected calendar date) */}
+      {/* Daily Diary (synced with selected calendar date) */}
       <DailyThoughtsWidget
         selectedDate={selectedDateStr}
         onSelectDate={(dateStr) => {

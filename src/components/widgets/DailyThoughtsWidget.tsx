@@ -1,12 +1,10 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import {
   NotebookPen,
-  CheckSquare,
-  Lightbulb,
+  BookOpen,
   Pin,
   Trash2,
   Pencil,
-  Check,
   X,
   ChevronLeft,
   ChevronRight,
@@ -21,11 +19,9 @@ import {
   History
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { DailyEntryType, DailyMoodType, DailyThoughtEntry, SubjectType } from '../../types';
+import { DailyMoodType, DailyThoughtEntry, SubjectType } from '../../types';
 import { SUBJECT_CONFIGS } from '../../data/initialData';
 import { formatFriendlyISTDate, getDateOffset } from '../../utils/istDate';
-
-type StreamFilterMode = 'all' | 'thought' | 'action';
 
 interface MoodOption {
   id: DailyMoodType;
@@ -45,14 +41,13 @@ interface ReflectionPrompt {
   id: string;
   label: string;
   starter: string;
-  defaultType: DailyEntryType;
 }
 
 const REFLECTION_PROMPTS: ReflectionPrompt[] = [
-  { id: 'takeaway', label: 'Key Takeaway', starter: 'Key takeaway: ', defaultType: 'thought' },
-  { id: 'blocker', label: 'Blocker', starter: 'Clear blocker: ', defaultType: 'action' },
-  { id: 'win', label: 'Win Today', starter: 'Today’s win: ', defaultType: 'thought' },
-  { id: 'revise', label: 'Revision Note', starter: 'Revise next: ', defaultType: 'action' },
+  { id: 'takeaway', label: 'Key Takeaway', starter: 'Key takeaway: ' },
+  { id: 'blocker', label: 'Blocker', starter: 'Blocker: ' },
+  { id: 'win', label: 'Win Today', starter: 'Today’s win: ' },
+  { id: 'revise', label: 'Revision Note', starter: 'Revision note: ' },
 ];
 
 const SUBJECTS_LIST: SubjectType[] = ['Physics', 'Chemistry', 'Biology', 'Mathematics'];
@@ -88,7 +83,6 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
     dailyLogs,
     setDailyMood,
     addDailyEntry,
-    toggleDailyEntryCompleted,
     toggleDailyEntryPinned,
     updateDailyEntryContent,
     deleteDailyEntry,
@@ -105,10 +99,8 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
     }
   };
 
-  const [composerType, setComposerType] = useState<DailyEntryType>('thought');
   const [composerText, setComposerText] = useState<string>('');
   const [activePromptTag, setActivePromptTag] = useState<string | undefined>(undefined);
-  const [filterMode, setFilterMode] = useState<StreamFilterMode>('all');
   const [showArchiveList, setShowArchiveList] = useState<boolean>(false);
 
   // Per-row inline UI state
@@ -147,23 +139,15 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
       .sort((a, b) => (a < b ? 1 : -1));
   }, [dailyLogs]);
 
-  // Filtered + Pinned-first stream
+  // Unified pinned-first, newest-first diary feed (treats legacy actions as plain diary entries)
   const visibleEntries = useMemo(() => {
-    const filtered = currentDayLog.entries.filter((entry) => {
-      if (filterMode === 'all') return true;
-      return entry.type === filterMode;
-    });
-
-    return [...filtered].sort((a, b) => {
+    return [...currentDayLog.entries].sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       return a.createdAtISO < b.createdAtISO ? 1 : -1;
     });
-  }, [currentDayLog.entries, filterMode]);
+  }, [currentDayLog.entries]);
 
   const totalEntriesCount = currentDayLog.entries.length;
-  const thoughtsCount = currentDayLog.entries.filter((e) => e.type === 'thought').length;
-  const actionsCount = currentDayLog.entries.filter((e) => e.type === 'action').length;
-  const completedActionsCount = currentDayLog.entries.filter((e) => e.type === 'action' && e.completed).length;
   const pinnedCount = currentDayLog.entries.filter((e) => e.pinned).length;
 
   const handleComposerSubmit = (e?: React.FormEvent) => {
@@ -171,7 +155,7 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
     if (!composerText.trim()) return;
 
     addDailyEntry(selectedDateIST, {
-      type: composerType,
+      type: 'thought',
       content: composerText,
       promptTag: activePromptTag,
     });
@@ -181,7 +165,6 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
   };
 
   const handleApplyPrompt = (prompt: ReflectionPrompt) => {
-    setComposerType(prompt.defaultType);
     setActivePromptTag(prompt.label);
     setComposerText((prev) => {
       const cleaned = prev.trim();
@@ -224,7 +207,7 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
   return (
     <section
       id="daily-thoughts-actions-widget"
-      aria-label="Daily Thoughts and Actions"
+      aria-label="Daily Diary"
       className="bento-card rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 p-5 sm:p-6 shadow-xs backdrop-blur-xs"
     >
       {/* Header & IST Archive Switcher */}
@@ -241,7 +224,7 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
           </div>
           <div className="min-w-0">
             <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-              Daily Thoughts &amp; Actions
+              Daily Diary
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 font-mono tabular-nums">
               <span>{formatFriendlyISTDate(selectedDateIST, todayDateIST)}</span>
@@ -335,7 +318,7 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
               </div>
               {loggedArchiveDates.length === 0 ? (
                 <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
-                  No archived journal days yet.
+                  No archived diary days yet.
                 </p>
               ) : (
                 <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -416,40 +399,10 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
         </div>
       </div>
 
-      {/* Quick Reflection Prompts + Unified Composer */}
+      {/* Quick Reflection Prompts + Unified Diary Composer */}
       <form onSubmit={handleComposerSubmit} className="mb-5 space-y-2.5">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          {/* Thought vs Action Mode Toggle */}
-          <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-xs">
-            <button
-              type="button"
-              id="btn-composer-mode-thought"
-              onClick={() => setComposerType('thought')}
-              className={`px-2.5 py-1 rounded-lg font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                composerType === 'thought'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-              <span>Thought</span>
-            </button>
-            <button
-              type="button"
-              id="btn-composer-mode-action"
-              onClick={() => setComposerType('action')}
-              className={`px-2.5 py-1 rounded-lg font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                composerType === 'action'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Action</span>
-            </button>
-          </div>
-
-          {activePromptTag && (
+        {activePromptTag && (
+          <div className="flex items-center justify-end">
             <span className="text-[11px] font-mono text-sky-600 dark:text-sky-400 flex items-center gap-1">
               <span>Prompt: {activePromptTag}</span>
               <button
@@ -461,8 +414,8 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
                 <X className="w-3 h-3" />
               </button>
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Textarea Input */}
         <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 focus-within:border-sky-500/60 dark:focus-within:border-sky-400/60 transition-colors p-3">
@@ -478,11 +431,7 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
                 handleComposerSubmit();
               }
             }}
-            placeholder={
-              composerType === 'thought'
-                ? 'Jot down a study insight, concept gap, or daily reflection...'
-                : 'Add a quick checkable action for today...'
-            }
+            placeholder="Write a diary entry, reflection, takeaway, or note for this day..."
             className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 resize-none focus:outline-none leading-relaxed"
           />
 
@@ -514,71 +463,24 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Save {composerType === 'thought' ? 'Thought' : 'Action'}</span>
+              <span>Save Entry</span>
             </button>
           </div>
         </div>
       </form>
 
-      {/* Stream Filter Tabs */}
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/60 dark:border-slate-700/60 text-xs w-full">
-          <button
-            type="button"
-            id="tab-stream-all"
-            onClick={() => setFilterMode('all')}
-            className={`flex-1 py-1.5 px-2.5 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              filterMode === 'all'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            All <span className="font-mono tabular-nums text-[11px] opacity-75">({totalEntriesCount})</span>
-          </button>
-          <button
-            type="button"
-            id="tab-stream-thoughts"
-            onClick={() => setFilterMode('thought')}
-            className={`flex-1 py-1.5 px-2.5 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              filterMode === 'thought'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            Thoughts <span className="font-mono tabular-nums text-[11px] opacity-75">({thoughtsCount})</span>
-          </button>
-          <button
-            type="button"
-            id="tab-stream-actions"
-            onClick={() => setFilterMode('action')}
-            className={`flex-1 py-1.5 px-2.5 rounded-lg font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              filterMode === 'action'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            Actions{' '}
-            <span className="font-mono tabular-nums text-[11px] opacity-75">
-              ({completedActionsCount}/{actionsCount})
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Unified Chronological & Pinned Stream */}
+      {/* Unified Chronological & Pinned Diary Feed */}
       {visibleEntries.length === 0 ? (
         <div className="py-8 px-4 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
           <Sparkles className="w-5 h-5 text-slate-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
             {isViewingToday
-              ? filterMode === 'all'
-                ? 'No thoughts or quick actions logged today'
-                : `No ${filterMode}s captured yet today`
-              : `Nothing logged for ${formatReadableDateIST(selectedDateIST)}`}
+              ? 'No diary entries logged today'
+              : `No diary entries for ${formatReadableDateIST(selectedDateIST)}`}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto">
             {isViewingToday
-              ? 'Use the composer above or pick a reflection prompt to record insights as you study.'
+              ? 'Use the composer above or pick a prompt starter to write an entry for today.'
               : 'Use the date switcher above to jump back to Today or browse another logged day.'}
           </p>
           {!isViewingToday && (
@@ -596,8 +498,6 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
           {visibleEntries.map((entry) => {
             const isEditing = editingEntryId === entry.id;
             const isPromoting = promotingEntryId === entry.id;
-            const isAction = entry.type === 'action';
-            const isDone = Boolean(isAction && entry.completed);
 
             return (
               <li
@@ -607,43 +507,28 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
                 }`}
               >
                 <div className="flex items-start gap-2.5">
-                  {/* Left Indicator / Action Checkbox */}
-                  {isAction ? (
-                    <button
-                      type="button"
-                      onClick={() => toggleDailyEntryCompleted(selectedDateIST, entry.id)}
-                      aria-label={isDone ? 'Mark action incomplete' : 'Mark action complete'}
-                      className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                        isDone
-                          ? 'bg-emerald-500 border-emerald-500 text-white'
-                          : 'border-slate-300 dark:border-slate-600 hover:border-emerald-500 text-transparent'
-                      }`}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
-                  ) : (
-                    <div
-                      className="mt-1 w-5 h-5 flex items-center justify-center shrink-0 text-amber-500/90"
-                      aria-hidden="true"
-                    >
-                      <Lightbulb className="w-4 h-4" />
-                    </div>
-                  )}
+                  {/* Uniform Diary Entry Indicator (no checkboxes for legacy actions) */}
+                  <div
+                    className={`mt-1 w-5 h-5 flex items-center justify-center shrink-0 ${
+                      isAvengers ? 'text-cyan-500/90' : 'text-sky-500/90'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <BookOpen className="w-4 h-4" />
+                  </div>
 
                   {/* Entry Main Content & Unboxed Metadata */}
                   <div className="flex-1 min-w-0">
-                    {/* Clean Unboxed Metadata Line (Zero-Pill Rule) */}
+                    {/* Clean Unboxed Metadata Line */}
                     <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums mb-1">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        {isAction ? 'Action' : 'Thought'}
-                      </span>
                       {entry.promptTag && (
                         <>
+                          <span className="font-semibold text-slate-700 dark:text-slate-300">
+                            {entry.promptTag}
+                          </span>
                           <span aria-hidden="true">·</span>
-                          <span>{entry.promptTag}</span>
                         </>
                       )}
-                      <span aria-hidden="true">·</span>
                       <span>{entry.timeLabelIST} IST</span>
                       {entry.pinned && (
                         <>
@@ -697,13 +582,7 @@ export const DailyThoughtsWidget: React.FC<DailyThoughtsWidgetProps> = ({
                         </div>
                       </div>
                     ) : (
-                      <p
-                        className={`text-sm leading-relaxed whitespace-pre-wrap break-words ${
-                          isDone
-                            ? 'line-through text-slate-400 dark:text-slate-500'
-                            : 'text-slate-800 dark:text-slate-100'
-                        }`}
-                      >
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-slate-800 dark:text-slate-100">
                         {entry.content}
                       </p>
                     )}

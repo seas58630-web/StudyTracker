@@ -247,8 +247,10 @@ const mapFirebaseAuthError = (err: unknown, fallback: string): string => {
       return 'Google sign-in window was closed before completing.';
     case 'auth/cancelled-popup-request':
       return 'Another sign-in window is already open. Please finish or close it first.';
-    case 'auth/unauthorized-domain':
-      return 'This app domain is not authorized for Google Sign-In in Firebase Console yet. Add this URL under Authentication → Settings → Authorized domains.';
+    case 'auth/unauthorized-domain': {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `The domain "${host}" is not authorized for Google Sign-In yet. In Firebase Console → Authentication → Settings → Authorized domains, click Add domain and paste "${host}" (without https:// or /).`;
+    }
     case 'auth/web-storage-unsupported':
       return 'Your browser is blocking cookies or site storage needed for Google Sign-In. Try enabling third-party cookies or using email sign-in.';
     case 'auth/network-request-failed':
@@ -1155,11 +1157,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const newEntry: DailyThoughtEntry = {
       id: `dj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      type: payload.type,
+      type: 'thought',
       content: trimmed,
       createdAtISO: new Date().toISOString(),
       timeLabelIST: getISTTimeLabel(),
-      completed: payload.type === 'action' ? false : undefined,
       pinned: false,
       promptTag: payload.promptTag,
     };
@@ -1255,7 +1256,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       dueDate: todayDateIST,
       priority: 'medium',
       estimatedMinutes: 30,
-      notes: `Promoted from daily ${targetEntry.type} (${dateStr})`,
+      notes: `Promoted from daily diary (${dateStr})`,
     });
 
     setDailyLogs((prev) => {
